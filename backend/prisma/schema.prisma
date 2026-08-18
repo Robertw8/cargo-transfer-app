@@ -1,0 +1,57 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Trip {
+  id             String     @id @default(uuid())
+  publicToken    String     @unique
+  driverId       String
+  driverSecret   String
+  meetingLat     Float
+  meetingLng     Float
+  meetingAddress String?
+  driverLat      Float?
+  driverLng      Float?
+  etaMinutes     Int?
+  distanceMeters Int?
+  status         TripStatus @default(active)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  expiresAt      DateTime
+  completedAt    DateTime?
+  messages       ChatMessage[]
+
+  @@index([status, expiresAt])
+  @@index([driverId])
+}
+
+model ChatMessage {
+  id           String         @id @default(uuid())
+  tripId       String
+  trip         Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  senderType   ChatSenderType
+  text         String
+  createdAt    DateTime       @default(now())
+  readByDriver Boolean        @default(false)
+  readByClient Boolean        @default(false)
+
+  @@index([tripId])
+  @@index([tripId, createdAt])
+}
+
+enum TripStatus {
+  active
+  completed
+  expired
+  cancelled
+}
+
+enum ChatSenderType {
+  driver
+  client
+}
